@@ -1,6 +1,6 @@
 from stable_baselines3 import PPO
 from stable_baselines3.common.vec_env import SubprocVecEnv, VecMonitor
-from stable_baselines3.common.callbacks import CheckpointCallback, BaseCallback
+from stable_baselines3.common.callbacks import CheckpointCallback, BaseCallback, CallbackList
 import yaml, os, glob
 import numpy as np
 
@@ -39,7 +39,10 @@ class TBAndRAMLoggingCallback(BaseCallback):
         super().__init__(verbose)
 
     def _on_step(self) -> bool:
+
         infos = self.locals.get("infos")
+        rewards = self.locals.get("rewards")  # Get rewards from this step (array for vec envs)
+
         if infos is None:
             return True
         for info in infos:
@@ -58,13 +61,37 @@ class TBAndRAMLoggingCallback(BaseCallback):
             if "ram" in info:
                 try:
                     ram = np.asarray(info["ram"], dtype=float)
-                    self.logger.record("ram/health", float(ram[3]))
-                    self.logger.record("ram/small_keys", float(ram[5]))
-                    self.logger.record("ram/map_id", float(ram[2]))
-                    self.logger.record("ram/player_x", float(ram[0]))
-                    self.logger.record("ram/player_y", float(ram[1]))
+                    # --- Position & Location ---
+                    self.logger.record("ram/player_y", float(ram[0]))
+                    self.logger.record("ram/player_x", float(ram[1]))
+                    self.logger.record("ram/room_id", float(ram[2]))
+                    self.logger.record("ram/dungeon_id", float(ram[13]))
+
+                    # --- Health & Status ---
+                    self.logger.record("ram/health_max", float(ram[3]))
+                    self.logger.record("ram/health_current", float(ram[4]))
+
+                    # --- Inventory ---
+                    self.logger.record("ram/rupees", float(ram[9]))
+                    self.logger.record("ram/small_keys", float(ram[18]))
+                    self.logger.record("ram/bombs", float(ram[10]))
+                    self.logger.record("ram/arrows", float(ram[12]))
+
+                    # --- Equipment Flags (0 or 1) ---
+                    self.logger.record("ram/has_sword", float(ram[8]))
+                    self.logger.record("ram/has_shield", float(ram[7]))
+                    self.logger.record("ram/has_feather", float(ram[20]))
+                    self.logger.record("ram/has_boots", float(ram[21]))
+                    self.logger.record("ram/instruments_progress", float(ram[22]))
+
                 except Exception as e:
                     print(f"Error logging RAM info: {e}")
+
+        # Log mean reward across envs for this step
+        if rewards is not None and len(rewards) > 0:
+            mean_reward = np.mean(rewards)
+            self.logger.record("train/mean_step_reward", mean_reward)
+
         return True
 
     def find_latest_checkpoint(path, prefix):
@@ -87,6 +114,10 @@ if __name__ == '__main__':
         save_freq=save_freq, save_path=checkpoint_dir, name_prefix=model_name_prefix
     )
 
+    ram_callback = TBAndRAMLoggingCallback()
+
+    callbacks = CallbackList([checkpoint_callback,ram_callback])
+
     model = PPO(
         "MultiInputPolicy",
         vec_env,
@@ -99,7 +130,7 @@ if __name__ == '__main__':
     )
 
     try:
-        model.learn(total_timesteps=total_timesteps, callback=checkpoint_callback)
+        model.learn(total_timesteps=total_timesteps, callback=callbacks)
     except KeyboardInterrupt:
         print("Training interrupted by user. Saving model...")
         model.save(os.path.join(checkpoint_dir, f"{model_name_prefix}"))

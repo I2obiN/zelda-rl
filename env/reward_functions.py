@@ -4,31 +4,35 @@ def compute_reward(prev_vec, curr_vec):
     Their ordering follows ram_extract.py: [player_x, player_y, map_id, health, has_sword, small_keys, room_x, room_y]
     """
     reward = 0.0
-    # indices for readability
-    PLAYER_X = 0
-    PLAYER_Y = 1
-    MAP_ID = 2
-    HEALTH = 3
-    HAS_SWORD = 4
-    SMALL_KEYS = 5
-    ROOM_X = 6
-    ROOM_Y = 7
+
+
+    LINK_Y = 0
+    LINK_X = 1
+    ROOM_ID = 2
+    MAX_HEARTS = 3
+    CUR_HEARTS = 4
+
+    SWORD_LEVEL = 8
+    RUPEES = 9
+    SMALL_KEYS = 18
+    HAS_NIGHTMARE_KEY = 17
+    INSTRUMENTS = 22
 
     try:
         # Room change reward
-        if curr_vec[ROOM_X] != prev_vec[ROOM_X] or curr_vec[ROOM_Y] != prev_vec[ROOM_Y]:
-            reward += 2.0
-
-        # Map change reward
-        if curr_vec[MAP_ID] != prev_vec[MAP_ID]:
-            reward += 5.0
+        if curr_vec[ROOM_ID] != prev_vec[ROOM_ID]:
+            reward += 1.0
 
         # Health penalty
-        if curr_vec[HEALTH] < prev_vec[HEALTH]:
-            reward -= 1.0
+        if curr_vec[CUR_HEARTS] < prev_vec[CUR_HEARTS]:
+            reward -= 0.5
+
+        # Health gain (Finding hearts is good)
+        if curr_vec[CUR_HEARTS] > prev_vec[CUR_HEARTS]:
+            reward += 0.5
 
         # Obtaining sword
-        if curr_vec[HAS_SWORD] > prev_vec[HAS_SWORD]:
+        if curr_vec[SWORD_LEVEL] > prev_vec[SWORD_LEVEL]:
             reward += 20.0
 
         # Getting small keys
@@ -36,10 +40,14 @@ def compute_reward(prev_vec, curr_vec):
             reward += 10.0
 
         # Idle penalty
-        if curr_vec[PLAYER_X] == prev_vec[PLAYER_X] and curr_vec[PLAYER_Y] == prev_vec[PLAYER_Y]:
-            reward -= 0.01
+        # If position (X, Y) and Room ID are identical, slight penalty
+        if (curr_vec[LINK_X] == prev_vec[LINK_X] and
+            curr_vec[LINK_Y] == prev_vec[LINK_Y] and
+            curr_vec[ROOM_ID] == prev_vec[ROOM_ID]):
+            reward -= 0.005 # Small penalty to encourage movement
+
     except Exception:
-        # In case of malformed vectors, no reward
+        # In the case of malformed vectors, no reward
         reward = 0.0
 
     return float(reward)
