@@ -1,0 +1,261 @@
+# Zelda RL (Pixel + RAM extraction) — Ready-to-run repository
+
+This repository contains a complete framework to train an RL agent using **Stable-Baselines3** and **PyBoy**
+to play _The Legend of Zelda: Link’s Awakening_ (Game Boy), using **Option B: Pixel + RAM extraction**.
+
+**Important:** ROM files are not included. Place your legally obtained ROM file at `roms/zelda.gb`.
+
+## What’s included
+- `env/zelda_env.py` — Gymnasium-compatible environment (image + RAM observations).
+- `env/ram_extract.py` — RAM extraction helpers.
+- `env/reward_functions.py` — Reward shaping utilities.
+- `env/macros.py` — Macro-action definitions.
+- `env/curriculum.py` — Curriculum controller.
+- `train.py` — Training script using Stable-Baselines3 (PPO).
+- `evaluate.py` — Run a trained agent for visual inspection.
+- `config.yaml` — Example hyperparameters.
+- `requirements.txt` — Python dependencies.
+
+## Quick start
+1. Create a virtualenv and install dependencies:
+   ```bash
+   python -m venv venv
+   source venv/bin/activate
+   pip install -r requirements.txt
+   ```
+
+2. Put your legally obtained ROM in `roms/zelda.gb`.
+
+3. Train:
+   ```bash
+   python train.py
+   ```
+
+4. Evaluate / watch:
+   ```bash
+   python evaluate.py
+   ```
+
+## Notes & caveats
+- PyBoy can be slow without headless mode. `window="null"` is used in the env.
+- You may need to adapt RAM addresses in `env/ram_extract.py` depending on ROM/version.
+- This repo is a starting point: reward shaping, curriculum, and hyperparameters likely need tuning.
+
+## How to run TensorBoard (quick steps)
+
+Start training: python train.py (logs go into ./logs/)
+
+In another terminal run:
+
+tensorboard --logdir logs/
+
+
+Open the printed URL (usually http://localhost:6006/) in your browser.
+
+# 🗡️ Link's Awakening DX - RL Training Environment
+
+A Gymnasium-compatible environment for training reinforcement learning agents to play *The Legend of Zelda: Link's Awakening DX* using PyBoy, macro-actions, RAM features, reward shaping, and curriculum learning.
+
+🗂️ env/ram_extract.py — RAM Extraction Helper
+What it does
+
+    Reads specific memory addresses in Link’s Awakening from PyBoy.
+
+    Converts that raw memory into a clean, meaningful state vector (health, position, sword flag, room, etc.).
+
+Why it matters
+
+    The game is way too complex to learn from pixels alone.
+
+    Giving the agent key game-state features makes learning 10× faster and prevents “blind” behavior.
+
+    Ram extraction is safe and legal: it's metadata, not copyrighted content.
+
+🏗️ env/macros.py — Macro Action Definitions
+What it does
+
+    Defines a higher-level action set (e.g., “walk up for 6 frames”).
+
+    Maps each macro-action to how many frames it should be applied.
+
+Why it matters
+
+    Game Boy requires holding buttons for movement; single-frame actions fail.
+
+    Without macros, the agent gets stuck or wiggles uselessly.
+
+    Macro-actions give the agent “motor control” like a human.
+
+🎯 env/reward_functions.py — Reward Shaping System
+What it does
+
+    Computes reward based on game progress:
+
+        entering new rooms
+
+        losing or gaining health
+
+        obtaining sword
+
+        collecting keys
+
+        avoiding getting stuck
+
+Why it matters
+
+    Zelda has extremely sparse rewards if you rely only on end goals.
+
+    Reward shaping gives the agent midway signals that guide learning.
+
+    Prevents the agent from standing still or walking into walls.
+
+🎓 env/curriculum.py — Curriculum Learning Controller
+What it does
+
+    Tracks the current “stage” of learning:
+
+        Find the sword
+
+        Enter the first dungeon
+
+        Navigate first dungeon rooms
+
+        Complete full dungeon
+
+    Adjusts rewards based on stage.
+
+    Detects when the player reaches milestones and advances difficulty.
+
+Why it matters
+
+    Zelda is too long and difficult to master all at once.
+
+    Curriculum breaks the challenge into manageable tasks, like real tutors.
+
+    Greatly improves sample efficiency.
+
+🎮 env/zelda_env.py — Full Gym Environment
+What it does
+
+This is the core of the project.
+
+    Wraps PyBoy in a Gymnasium-compatible environment.
+
+    Provides:
+
+        Observation:
+
+            84×84 grayscale Game Boy screen
+
+            8-dim RAM feature vector
+
+        Action space: macro-actions
+
+        Step logic
+
+        Reset logic
+
+        Reward calculation and curriculum scaling
+
+    Handles linking all the subcomponents into one cohesive environment.
+
+Why it matters
+
+    Stable-Baselines3 requires Gym environments.
+
+    This file defines how RL agents “see” the world and “take actions”.
+
+    Without it, the rest of the system wouldn’t connect.
+
+📚 config.yaml — External Configuration
+What it does
+
+    Stores hyperparameters like:
+
+        learning rate
+
+        gamma
+
+        batch size
+
+        number of environments
+
+Why it matters
+
+    Keeps training config separate from code.
+
+    Makes experiments reproducible and easier to manage.
+
+    Recommended for scaling RL projects.
+
+🏋️‍♂️ train.py — Main Training Script
+What it does
+
+    Creates multiple parallel Zelda environments for faster training.
+
+    Initializes a PPO agent with:
+
+        CNN for images
+
+        MLP for RAM vector
+
+    Starts RL training (millions of timesteps).
+
+    Saves the trained model.
+
+Why it matters
+
+    This is where learning actually happens.
+
+    Uses Stable-Baselines3’s PPO, which is very effective for 2D games.
+
+    Parallelization speeds up training by ~8×.
+
+🎥 evaluate.py — Run the Trained Agent
+What it does
+
+    Loads the PPO model saved after training.
+
+    Runs the game in “play mode”.
+
+    Allows you to visually inspect how the agent performs.
+
+    Good for debugging or recording gameplay.
+
+Why it matters
+
+    You need a way to test if training succeeded.
+
+    Helps verify that the rewards and macro-actions are working.
+
+    Lets you watch your AI try to clear the dungeon.
+
+🧩 How Everything Fits Together
+
+```
++------------------------+           +------------------------+
+|       zelda_env        | <-------- |      ram_extract       |
+|    (Gym Interface)     |           +------------------------+
+|                        |
+|   uses macros.py for   |
+|        actions          |
+|   uses reward_functions |
+|   uses curriculum       |
++-----------+------------+
+            |
+            |
+            v
++------------------------+
+|       train.py         |
+|  (Stable Baselines 3)  |
++------------------------+
+            |
+            v
+   RL Agent learns PPO
+            |
+            v
++------------------------+
+|     evaluate.py        |
++------------------------+
+```
+

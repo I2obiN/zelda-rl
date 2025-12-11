@@ -1,0 +1,10 @@
+gymnasium
+stable-baselines3
+pyboy
+numpy
+pillow
+pyyaml
+tensorboard
+
+torchvision
+sympy
