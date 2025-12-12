@@ -16,6 +16,8 @@ to play _The Legend of Zelda: Link’s Awakening_ (Game Boy)
 - `config.yaml` — Example hyperparameters.
 - `requirements.txt` — Python dependencies.
 
+![zelda.gif](assets/zelda.gif)
+
 ## Quick start
 1. Create a virtualenv and install dependencies:
    ```bash
