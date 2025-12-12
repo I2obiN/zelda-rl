@@ -49,7 +49,7 @@ def compute_reward(prev_vec, curr_vec):
         # slight reward for exploration
         if (curr_vec[LINK_X] != prev_vec[LINK_X] and
             curr_vec[LINK_Y] != prev_vec[LINK_Y]):
-            reward += 0.5 # Small penalty to encourage movement
+            reward += 1 # Small penalty to encourage movement
 
     except Exception:
         # In the case of malformed vectors, no reward

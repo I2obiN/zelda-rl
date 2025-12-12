@@ -67,7 +67,7 @@ for episode in range(1, EPISODES + 1):
         ram_vec = info[0]["ram"]
 
         # Track rooms visited
-        room_id = int(ram_vec[2])
+        room_id = int(ram_vec[5])
         rooms_visited[room_id] = rooms_visited.get(room_id, 0) + 1
         cumulative_rooms[room_id] = cumulative_rooms.get(room_id, 0) + 1
 

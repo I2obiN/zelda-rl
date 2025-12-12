@@ -61,12 +61,14 @@ class ZeldaEnv(gym.Env):
 
         # 2. Press Start at Title Screen
         self.pyboy.send_input(WindowEvent.PRESS_BUTTON_START)
+        print("Title skipped with - start")
         for _ in range(5): self.pyboy.tick()
         self.pyboy.send_input(WindowEvent.RELEASE_BUTTON_START)
         for _ in range(60): self.pyboy.tick()
 
         # 3. Select "New Game" or existing slot.
         # Usually the cursor is on the first slot. Let's just press Start to select it.
+        print("First game slot selected - start")
         self.pyboy.send_input(WindowEvent.PRESS_BUTTON_START)
         for _ in range(5): self.pyboy.tick()
         self.pyboy.send_input(WindowEvent.RELEASE_BUTTON_START)
@@ -98,7 +100,8 @@ class ZeldaEnv(gym.Env):
         self.pyboy.send_input(WindowEvent.PRESS_BUTTON_A)
         for _ in range(5): self.pyboy.tick()
         self.pyboy.send_input(WindowEvent.RELEASE_BUTTON_A)
-        for _ in range(200): self.pyboy.tick()  # Wait for intro cutscene start
+        for _ in range(200): self.pyboy.tick()  # Wait for the intro cutscene start
+        print("Naming done")
 
         # 6. Skip Intro Cutscene (Storm/Zelda) by mashing Start
         for _ in range(4):
@@ -106,6 +109,76 @@ class ZeldaEnv(gym.Env):
             for _ in range(5): self.pyboy.tick()
             self.pyboy.send_input(WindowEvent.RELEASE_BUTTON_START)
             for _ in range(60): self.pyboy.tick()
+        print("Into cutscene skipped - start")
+
+        print("Waiting for dialogue - start")
+        for _ in range(400):
+            self.pyboy.tick()
+        print("Waiting for dialogue - end")
+
+        # 7. Skip initial dialogue by mashing B
+        print("Trying to skip dialogue...")
+        for _ in range(7):
+            self.pyboy.send_input(WindowEvent.PRESS_BUTTON_B)
+            print("Pressing B to skip dialogue...")
+            for _ in range(10):
+                self.pyboy.tick()
+            self.pyboy.send_input(WindowEvent.RELEASE_BUTTON_B)
+            print("Released B after skipping dialogue...")
+            for _ in range(120):  # wait for item get animation + some dialogue
+                self.pyboy.tick()
+
+        print("dialogue skipped")
+
+        # 8. Move Link up to Tarin (tune ticks if needed)
+        self.pyboy.send_input(WindowEvent.PRESS_ARROW_RIGHT)
+        for _ in range(25):
+            self.pyboy.tick()
+        self.pyboy.send_input(WindowEvent.RELEASE_ARROW_RIGHT)
+        for _ in range(10):
+            self.pyboy.tick()
+
+        self.pyboy.send_input(WindowEvent.PRESS_ARROW_DOWN)
+        for _ in range(25):
+            self.pyboy.tick()
+        self.pyboy.send_input(WindowEvent.RELEASE_ARROW_DOWN)
+        for _ in range(10):
+            self.pyboy.tick()
+
+        for _ in range(2):
+            self.pyboy.send_input(WindowEvent.PRESS_ARROW_RIGHT)
+            for _ in range(25):
+                self.pyboy.tick()
+            self.pyboy.send_input(WindowEvent.RELEASE_ARROW_RIGHT)
+            for _ in range(10):
+                self.pyboy.tick()
+
+        print("movement to Tarin complete")
+
+        # 9. Talk to Tarin / pick up shield (B is mapped as your "interact" button)
+        self.pyboy.send_input(WindowEvent.PRESS_BUTTON_A)
+        for _ in range(10):
+            self.pyboy.tick()
+        self.pyboy.send_input(WindowEvent.RELEASE_BUTTON_A)
+        for _ in range(120):  # wait for item get animation + some dialogue
+            self.pyboy.tick()
+
+        # 10. Mash B to clear any remaining dialogue
+        for _ in range(3):
+            self.pyboy.send_input(WindowEvent.PRESS_BUTTON_B)
+            for _ in range(5):
+                self.pyboy.tick()
+            self.pyboy.send_input(WindowEvent.RELEASE_BUTTON_B)
+            for _ in range(20):
+                self.pyboy.tick()
+
+        # Optional: nudge Link a bit toward the door so the agent starts closer
+        self.pyboy.send_input(WindowEvent.PRESS_ARROW_DOWN)
+        for _ in range(10):
+            self.pyboy.tick()
+        self.pyboy.send_input(WindowEvent.RELEASE_ARROW_DOWN)
+        for _ in range(10):
+            self.pyboy.tick()
 
         self.curriculum = Curriculum()
         self.prev_ram_vec = self.ram.extract()
@@ -118,27 +191,6 @@ class ZeldaEnv(gym.Env):
             action = int(action[0])
         else:
             action = int(action)
-
-        # --- AUTOMATIC DIALOGUE SKIPPING ---
-        # Check if the text box is open (index 25 in RAM vec)
-        # We use the previous frame's RAM state to decide
-        if self.prev_ram_vec is not None:
-            is_text_open = self.prev_ram_vec[32] > 0
-            if is_text_open:
-                # Override action to be "A" to skip text
-                self.pyboy.send_input(WindowEvent.PRESS_BUTTON_B)
-                for _ in range(5): self.pyboy.tick()
-                self.pyboy.send_input(WindowEvent.RELEASE_BUTTON_B)
-                for _ in range(15): self.pyboy.tick()
-                # Extract state and return immediately
-                ram_vec = self.ram.extract()
-                # Reward 0 during dialogue
-                reward = 0.0
-                terminated = ram_vec[22] > 0
-                self.prev_ram_vec = ram_vec
-                obs = {"image": self._get_image(), "ram": ram_vec}
-                return obs, float(reward), bool(terminated), False, {"ram": ram_vec}
-        # -----------------------------------
 
         macro = Macro(action)
         frames = MACRO_FRAMES.get(macro, 2)
@@ -173,8 +225,15 @@ class ZeldaEnv(gym.Env):
         reward = self.curriculum.modify_reward(reward)
         self.curriculum.update(ram_vec)
 
+        # try to skip any dialogue boxes
+        if ram_vec[32] > 0:
+            # If the text box is open, attempt to skip dialogue
+            self.skip_dialogue()
+
         # check if we have the full moon cello yet
         has_boss_instrument = ram_vec[27] > 0
+
+        print(ram_vec[5])
 
         terminated = has_boss_instrument  # the episode ends when we get the boss instrument
         self.prev_ram_vec = ram_vec
@@ -186,3 +245,27 @@ class ZeldaEnv(gym.Env):
     def render(self):
         img = self.pyboy.screen.image.convert("RGB").resize(self.img_shape)
         return np.array(img)
+
+    def skip_dialogue(self):
+        # --- AUTOMATIC DIALOGUE SKIPPING ---
+        # Check if the text box is open (index 32 in RAM vec)
+        # We use the previous frame's RAM state to decide
+        if self.prev_ram_vec is not None:
+            is_text_open = self.prev_ram_vec[32] > 0
+            print(f"is_text_open: {is_text_open} -- attempting to skip dialogue...")
+            while is_text_open > 0:
+                # Override action to be "A" to skip text
+                self.pyboy.send_input(WindowEvent.PRESS_BUTTON_B)
+                for _ in range(5): self.pyboy.tick()
+                self.pyboy.send_input(WindowEvent.RELEASE_BUTTON_B)
+                for _ in range(15): self.pyboy.tick()
+                # Extract state and return immediately
+                ram_vec = self.ram.extract()
+                # Reward 0 during dialogue
+                reward = 0.0
+                terminated = ram_vec[22] > 0
+                self.prev_ram_vec = ram_vec
+                obs = {"image": self._get_image(), "ram": ram_vec}
+                return obs, float(reward), bool(terminated), False, {"ram": ram_vec}
+        # -----------------------------------
+        return True
