@@ -1,7 +1,15 @@
 # Zelda RL (Pixel + RAM extraction) — Ready-to-run repository
 
 This repository contains a complete framework to train an RL agent using **Stable-Baselines3** and **PyBoy**
-to play _The Legend of Zelda: Link’s Awakening_ (Game Boy)
+to play _The Legend of Zelda: Link’s Awakening_ (Game Boy). This is largely for fun to get to grips with low-level reinforcement learning implementation for an agent or model.
+
+https://stable-baselines3.readthedocs.io/en/master/index.html
+
+A few general tips:
+
+ - Spacebar will adjust emulator speed from normal to fast-forward.
+ - train.py will crash then reset but then should carry on normally after the first reset.
+ - If you're training, terminating the process gracefully should save the model.
 
 **Important:** ROM files are not included. Place your legally obtained ROM file at `roms/zelda.gb`.
 
