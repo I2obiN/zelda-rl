@@ -51,7 +51,7 @@ cumulative_rooms = dict()  # {(room_x, room_y): visit_count}
 for episode in range(1, EPISODES + 1):
     print(f"Starting episode {episode}")
     obs = env.reset()
-    total_reward = 0.0
+    total_reward = 0
     steps = 0
 
     rooms_visited = dict()
@@ -104,40 +104,6 @@ for episode in range(1, EPISODES + 1):
             writer.add_scalar("Episode/sword_collected", items_collected["sword"], episode)
 
             break
-
-# -----------------------------
-# CREATE CUMULATIVE HEATMAP OVER MAP
-# -----------------------------
-# if cumulative_rooms:
-#     # Determine room bounds
-#     room_coords = np.array(list(cumulative_rooms.keys()))
-#     min_x, min_y = room_coords.min(axis=0)
-#     max_x, max_y = room_coords.max(axis=0)
-#
-#     # Initialize heatmap
-#     heatmap = np.zeros((max_y - min_y + 1, max_x - min_x + 1))
-#     for (rx, ry), count in cumulative_rooms.items():
-#         heatmap[ry - min_y, rx - min_x] = count
-#
-#     # Load base map or create blank
-#     try:
-#         base_map = Image.open(MAP_IMAGE_PATH).convert("RGBA")
-#     except FileNotFoundError:
-#         width, height = heatmap.shape[1]*16, heatmap.shape[0]*16  # scale by 16 px per room
-#         base_map = Image.new("RGBA", (width, height), (30,30,30,255))
-#
-#     # Resize heatmap to map size
-#     heatmap_img = Image.fromarray(np.uint8(255 * heatmap/heatmap.max()), mode="L")
-#     heatmap_img = heatmap_img.resize(base_map.size)
-#     heatmap_img = heatmap_img.convert("RGBA")
-#     # Apply red color overlay
-#     red_overlay = Image.new("RGBA", base_map.size, (255,0,0,0))
-#     red_overlay.putalpha(heatmap_img)
-#     overlayed = Image.alpha_composite(base_map, red_overlay)
-#
-#     # Convert to tensor and log
-#     overlayed_tensor = transforms.ToTensor()(overlayed)
-#     writer.add_image("Cumulative/room_heatmap_overlay", overlayed_tensor, 0)
 
 env.close()
 writer.close()

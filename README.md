@@ -1,7 +1,7 @@
 # Zelda RL (Pixel + RAM extraction) — Ready-to-run repository
 
 This repository contains a complete framework to train an RL agent using **Stable-Baselines3** and **PyBoy**
-to play _The Legend of Zelda: Link’s Awakening_ (Game Boy), using **Option B: Pixel + RAM extraction**.
+to play _The Legend of Zelda: Link’s Awakening_ (Game Boy)
 
 **Important:** ROM files are not included. Place your legally obtained ROM file at `roms/zelda.gb`.
 
@@ -26,12 +26,13 @@ to play _The Legend of Zelda: Link’s Awakening_ (Game Boy), using **Option B: 
 
 2. Put your legally obtained ROM in `roms/zelda.gb`.
 
-3. Train:
+
+3. Train / watch:
    ```bash
    python train.py
    ```
 
-4. Evaluate / watch:
+4. Evaluate / watch (optional):
    ```bash
    python evaluate.py
    ```
@@ -40,6 +41,7 @@ to play _The Legend of Zelda: Link’s Awakening_ (Game Boy), using **Option B: 
 - PyBoy can be slow without headless mode. `window="null"` is used in the env.
 - You may need to adapt RAM addresses in `env/ram_extract.py` depending on ROM/version.
 - This repo is a starting point: reward shaping, curriculum, and hyperparameters likely need tuning.
+- Evaluation most likely won't have the desired result, it will take quite a lot of training steps to get it predicting well.
 
 ## How to run TensorBoard (quick steps)
 
@@ -99,7 +101,7 @@ What it does
 
         collecting keys
 
-        avoiding getting stuck
+        basic exploration encouragement
 
 Why it matters
 
@@ -107,7 +109,9 @@ Why it matters
 
     Reward shaping gives the agent midway signals that guide learning.
 
-    Prevents the agent from standing still or walking into walls.
+    The rewards here are largely hoping for the best
+
+    it's very unlikely to obtain the sword or enter the dungeon.
 
 🎓 env/curriculum.py — Curriculum Learning Controller
 What it does
@@ -116,23 +120,8 @@ What it does
 
         Find the sword
 
-        Enter the first dungeon
+        Find new rooms
 
-        Navigate first dungeon rooms
-
-        Complete full dungeon
-
-    Adjusts rewards based on stage.
-
-    Detects when the player reaches milestones and advances difficulty.
-
-Why it matters
-
-    Zelda is too long and difficult to master all at once.
-
-    Curriculum breaks the challenge into manageable tasks, like real tutors.
-
-    Greatly improves sample efficiency.
 
 🎮 env/zelda_env.py — Full Gym Environment
 What it does
@@ -191,7 +180,8 @@ Why it matters
 🏋️‍♂️ train.py — Main Training Script
 What it does
 
-    Creates multiple parallel Zelda environments for faster training.
+    Creates multiple parallel Zelda environments for faster training. 
+    Set to 1 for demo purposes but can easily scale
 
     Initializes a PPO agent with:
 
@@ -207,9 +197,9 @@ Why it matters
 
     This is where learning actually happens.
 
-    Uses Stable-Baselines3’s PPO, which is very effective for 2D games.
+    Uses Stable-Baselines3’s PPO, which is very effective for simple input learning.
 
-    Parallelization speeds up training by ~8×.
+    Parallelization speeds up training.
 
 🎥 evaluate.py — Run the Trained Agent
 What it does
@@ -218,9 +208,7 @@ What it does
 
     Runs the game in “play mode”.
 
-    Allows you to visually inspect how the agent performs.
-
-    Good for debugging or recording gameplay.
+    Uses the PPO model to predict actions based on observations.
 
 Why it matters
 
@@ -228,7 +216,7 @@ Why it matters
 
     Helps verify that the rewards and macro-actions are working.
 
-    Lets you watch your AI try to clear the dungeon.
+    Lets you watch your AI try to progress.
 
 🧩 How Everything Fits Together
 

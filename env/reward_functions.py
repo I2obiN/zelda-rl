@@ -33,23 +33,18 @@ def compute_reward(prev_vec, curr_vec):
 
         # Obtaining sword
         if curr_vec[SWORD_LEVEL] > prev_vec[SWORD_LEVEL]:
-            reward += 20.0
+            reward += 30.0
+            print("sword obtained")
 
         # Getting small keys
         if curr_vec[SMALL_KEYS] > prev_vec[SMALL_KEYS]:
             reward += 10.0
 
-        # Idle penalty
-        # If position (X, Y) and Room ID are identical, slight penalty
-        if (curr_vec[LINK_X] == prev_vec[LINK_X] and
-            curr_vec[LINK_Y] == prev_vec[LINK_Y]):
-            reward -= 0.5 # Small penalty to encourage movement
-
         # Move reward
         # slight reward for exploration
-        if (curr_vec[LINK_X] != prev_vec[LINK_X] and
+        if (curr_vec[LINK_X] != prev_vec[LINK_X] or
             curr_vec[LINK_Y] != prev_vec[LINK_Y]):
-            reward += 1 # Small penalty to encourage movement
+            reward += 1
 
     except Exception:
         # In the case of malformed vectors, no reward

@@ -4,7 +4,6 @@ from gymnasium import spaces
 import numpy as np
 from pyboy import PyBoy
 from pyboy.utils import WindowEvent
-from PIL import Image, ImageDraw, ImageFont
 
 from .ram_extract import ZeldaRAM
 from .reward_functions import compute_reward
@@ -14,7 +13,7 @@ from .curriculum import Curriculum
 class ZeldaEnv(gym.Env):
     metadata = {"render_modes": ["human", "rgb_array"]}
 
-    def __init__(self, render_mode=None, enable_debug_overlay=False, training=False):
+    def __init__(self, render_mode=None, enable_debug_overlay=False):
         super().__init__()
         self.render_mode = render_mode
         self.enable_debug_overlay = enable_debug_overlay
@@ -31,11 +30,10 @@ class ZeldaEnv(gym.Env):
         self.img_shape = (84, 84)
         self.observation_space = spaces.Dict({
             "image": spaces.Box(low=0, high=255, shape=(*self.img_shape, 3), dtype=np.uint8),
-            "ram": spaces.Box(low=-10.0, high=10.0, shape=(33,), dtype=np.float32)  # 9 = RAM vector
+            "ram": spaces.Box(low=-10.0, high=10.0, shape=(33,), dtype=np.float32)
         })
         self.action_space = spaces.Discrete(len(Macro))
         self.prev_ram_vec = None
-        self.stuck_counter = 0
 
     def _get_image(self):
         img = self.pyboy.screen.image
@@ -61,14 +59,12 @@ class ZeldaEnv(gym.Env):
 
         # 2. Press Start at Title Screen
         self.pyboy.send_input(WindowEvent.PRESS_BUTTON_START)
-        print("Title skipped with - start")
         for _ in range(5): self.pyboy.tick()
         self.pyboy.send_input(WindowEvent.RELEASE_BUTTON_START)
         for _ in range(60): self.pyboy.tick()
 
         # 3. Select "New Game" or existing slot.
         # Usually the cursor is on the first slot. Let's just press Start to select it.
-        print("First game slot selected - start")
         self.pyboy.send_input(WindowEvent.PRESS_BUTTON_START)
         for _ in range(5): self.pyboy.tick()
         self.pyboy.send_input(WindowEvent.RELEASE_BUTTON_START)
@@ -101,7 +97,6 @@ class ZeldaEnv(gym.Env):
         for _ in range(5): self.pyboy.tick()
         self.pyboy.send_input(WindowEvent.RELEASE_BUTTON_A)
         for _ in range(200): self.pyboy.tick()  # Wait for the intro cutscene start
-        print("Naming done")
 
         # 6. Skip Intro Cutscene (Storm/Zelda) by mashing Start
         for _ in range(4):
@@ -109,26 +104,18 @@ class ZeldaEnv(gym.Env):
             for _ in range(5): self.pyboy.tick()
             self.pyboy.send_input(WindowEvent.RELEASE_BUTTON_START)
             for _ in range(60): self.pyboy.tick()
-        print("Into cutscene skipped - start")
 
-        print("Waiting for dialogue - start")
         for _ in range(400):
             self.pyboy.tick()
-        print("Waiting for dialogue - end")
 
-        # 7. Skip initial dialogue by mashing B
-        print("Trying to skip dialogue...")
+        # 7. Skip the initial dialogue by mashing B
         for _ in range(7):
             self.pyboy.send_input(WindowEvent.PRESS_BUTTON_B)
-            print("Pressing B to skip dialogue...")
             for _ in range(10):
                 self.pyboy.tick()
             self.pyboy.send_input(WindowEvent.RELEASE_BUTTON_B)
-            print("Released B after skipping dialogue...")
             for _ in range(120):  # wait for item get animation + some dialogue
                 self.pyboy.tick()
-
-        print("dialogue skipped")
 
         # 8. Move Link up to Tarin (tune ticks if needed)
         self.pyboy.send_input(WindowEvent.PRESS_ARROW_RIGHT)
@@ -152,8 +139,6 @@ class ZeldaEnv(gym.Env):
             self.pyboy.send_input(WindowEvent.RELEASE_ARROW_RIGHT)
             for _ in range(10):
                 self.pyboy.tick()
-
-        print("movement to Tarin complete")
 
         # 9. Talk to Tarin / pick up shield (B is mapped as your "interact" button)
         self.pyboy.send_input(WindowEvent.PRESS_BUTTON_A)
@@ -250,7 +235,6 @@ class ZeldaEnv(gym.Env):
         # We use the previous frame's RAM state to decide
         if self.prev_ram_vec is not None:
             is_text_open = self.prev_ram_vec[32] > 0
-            print(f"is_text_open: {is_text_open} -- attempting to skip dialogue...")
             while is_text_open > 0:
                 # Override action to be "A" to skip text
                 self.pyboy.send_input(WindowEvent.PRESS_BUTTON_B)

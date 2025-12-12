@@ -9,6 +9,7 @@ class Stage(enum.IntEnum):
 class Curriculum:
     def __init__(self):
         self.stage = Stage.FIND_SWORD
+
         self.rooms_visited = set()
         self.just_found_new_room = False  # set every time update() sees a new room
 
@@ -23,11 +24,12 @@ class Curriculum:
 
         if room_id not in self.rooms_visited:
             self.rooms_visited.add(room_id)
+            print("new room found")
             self.just_found_new_room = True
 
     def modify_reward(self, r):
         # pure exploration shaping: extra reward when entering a new room
-        BONUS = 3  # tune this
+        BONUS = 5  # tune this
         if self.just_found_new_room:
             return r + BONUS
         return r

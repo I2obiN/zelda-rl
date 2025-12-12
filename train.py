@@ -12,7 +12,7 @@ from env.zelda_env import ZeldaEnv
 with open("config.yaml", "r") as f:
     cfg = yaml.safe_load(f)
 
-n_envs = int(cfg.get("parallel_envs", 40))
+n_envs = int(cfg.get("parallel_envs", 1))
 total_timesteps = int(cfg.get("total_timesteps", 50_000_000))
 save_freq = int(cfg.get("save_freq", 50_000))
 checkpoint_dir = cfg.get("checkpoint_dir", "models")
@@ -27,7 +27,7 @@ os.makedirs(tensorboard_log, exist_ok=True)
 def make_env_fn(seed=0):
     def _init():
         # build zelda gym env
-        env = ZeldaEnv(render_mode=None)
+        env = ZeldaEnv(render_mode="human")
         env.reset()
         return env
     return _init
@@ -90,9 +90,8 @@ class TBAndRAMLoggingCallback(BaseCallback):
                     print(f"Error logging RAM info: {e}")
 
         # Log mean reward across envs for this step
-        if rewards is not None and len(rewards) > 0:
-            mean_reward = np.mean(rewards)
-            self.logger.record("train/mean_step_reward", mean_reward)
+        mean_reward = np.mean(rewards)
+        self.logger.record("train/mean_step_reward", mean_reward)
 
         return True
 
