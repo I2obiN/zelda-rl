@@ -66,9 +66,9 @@ tensorboard --logdir logs/
 
 Open the printed URL (usually http://localhost:6006/) in your browser.
 
-# 🗡️ Link's Awakening DX - RL Training Environment
+# 🗡️ Link's Awakening - RL Training Environment
 
-A Gymnasium-compatible environment for training reinforcement learning agents to play *The Legend of Zelda: Link's Awakening DX* using PyBoy, macro-actions, RAM features, reward shaping, and curriculum learning.
+A Gymnasium-compatible environment for training reinforcement learning agents to play *The Legend of Zelda: Link's Awakening* using PyBoy, macro-actions, RAM features, reward shaping, and curriculum learning.
 
 🗂️ env/ram_extract.py — RAM Extraction Helper
 What it does
