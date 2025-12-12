@@ -4,6 +4,7 @@ from PIL import Image
 from stable_baselines3 import PPO
 from stable_baselines3.common.vec_env import DummyVecEnv
 from torch.utils.tensorboard import SummaryWriter
+from pprint import pprint
 
 from env.zelda_env import ZeldaEnv
 
@@ -13,7 +14,7 @@ from env.zelda_env import ZeldaEnv
 ROM_PATH = "roms/zelda.gb"
 MODEL_PATH = "models/ppo_zelda.zip"
 EPISODES = 5
-MAX_STEPS = 5000
+MAX_STEPS = 50000000
 ENABLE_OVERLAY = True
 MAP_IMAGE_PATH = "zelda_map.png"  # Optional base map to overlay heatmap on
 

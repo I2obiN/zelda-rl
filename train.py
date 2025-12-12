@@ -12,8 +12,8 @@ from env.zelda_env import ZeldaEnv
 with open("config.yaml", "r") as f:
     cfg = yaml.safe_load(f)
 
-n_envs = int(cfg.get("parallel_envs", 4))
-total_timesteps = int(cfg.get("total_timesteps", 5_000_000))
+n_envs = int(cfg.get("parallel_envs", 40))
+total_timesteps = int(cfg.get("total_timesteps", 50_000_000))
 save_freq = int(cfg.get("save_freq", 50_000))
 checkpoint_dir = cfg.get("checkpoint_dir", "models")
 tensorboard_log = cfg.get("tensorboard_log", "logs")
@@ -62,27 +62,29 @@ class TBAndRAMLoggingCallback(BaseCallback):
                 try:
                     ram = np.asarray(info["ram"], dtype=float)
                     # --- Position & Location ---
-                    self.logger.record("ram/player_y", float(ram[0]))
-                    self.logger.record("ram/player_x", float(ram[1]))
-                    self.logger.record("ram/room_id", float(ram[2]))
+                    self.logger.record("ram/player_x", float(ram[0]))
+                    self.logger.record("ram/player_y", float(ram[1]))
+                    self.logger.record("ram/indoor_outdoor", float(ram[2]))
                     self.logger.record("ram/dungeon_id", float(ram[13]))
+                    self.logger.record("ram/unknown", float(ram[5]))
 
                     # --- Health & Status ---
-                    self.logger.record("ram/health_max", float(ram[3]))
-                    self.logger.record("ram/health_current", float(ram[4]))
+                    self.logger.record("ram/health_max", float(ram[7]))
+                    self.logger.record("ram/health_current", float(ram[6]))
 
                     # --- Inventory ---
-                    self.logger.record("ram/rupees", float(ram[9]))
+                    self.logger.record("ram/rupees", float(ram[12]))
                     self.logger.record("ram/small_keys", float(ram[18]))
                     self.logger.record("ram/bombs", float(ram[10]))
                     self.logger.record("ram/arrows", float(ram[12]))
 
                     # --- Equipment Flags (0 or 1) ---
-                    self.logger.record("ram/has_sword", float(ram[8]))
-                    self.logger.record("ram/has_shield", float(ram[7]))
+                    self.logger.record("ram/item_a", float(ram[8]))
+                    self.logger.record("ram/item_b", float(ram[9]))
                     self.logger.record("ram/has_feather", float(ram[20]))
-                    self.logger.record("ram/has_boots", float(ram[21]))
-                    self.logger.record("ram/instruments_progress", float(ram[22]))
+                    self.logger.record("ram/has_shield", float(ram[10]))
+                    self.logger.record("ram/has_flippers", float(ram[25]))
+                    self.logger.record("ram/instruments_progress", float(ram[27]))
 
                 except Exception as e:
                     print(f"Error logging RAM info: {e}")

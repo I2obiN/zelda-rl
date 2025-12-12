@@ -31,7 +31,7 @@ class ZeldaEnv(gym.Env):
         self.img_shape = (84, 84)
         self.observation_space = spaces.Dict({
             "image": spaces.Box(low=0, high=255, shape=(*self.img_shape, 3), dtype=np.uint8),
-            "ram": spaces.Box(low=-10.0, high=10.0, shape=(26,), dtype=np.float32)  # 9 = RAM vector
+            "ram": spaces.Box(low=-10.0, high=10.0, shape=(33,), dtype=np.float32)  # 9 = RAM vector
         })
         self.action_space = spaces.Discrete(len(Macro))
         self.prev_ram_vec = None
@@ -49,6 +49,7 @@ class ZeldaEnv(gym.Env):
         window_type = "SDL2" if self.render_mode == "human" else "null"
         self.pyboy = PyBoy(self.rom_path, window=window_type)
         self.ram = ZeldaRAM(self.pyboy)
+        self.pyboy.set_emulation_speed(0)  # Unlimited speed
 
         # --- SKIP TITLE SCREEN AUTOMATION ---
         # Press Start a few times to get past title screen and file select
@@ -121,23 +122,22 @@ class ZeldaEnv(gym.Env):
         # --- AUTOMATIC DIALOGUE SKIPPING ---
         # Check if the text box is open (index 25 in RAM vec)
         # We use the previous frame's RAM state to decide
-        # if self.prev_ram_vec is not None and len(self.prev_ram_vec) > 25:
-        #     is_text_open = self.prev_ram_vec[25] > 0.5
-        #     if is_text_open:
-        #         # Override action to be "A" to skip text
-        #         print("trying to skip dialogue...")
-        #         self.pyboy.send_input(WindowEvent.PRESS_BUTTON_B)
-        #         for _ in range(5): self.pyboy.tick()
-        #         self.pyboy.send_input(WindowEvent.RELEASE_BUTTON_B)
-        #         for _ in range(15): self.pyboy.tick()
-        #         # Extract state and return immediately
-        #         ram_vec = self.ram.extract()
-        #         # Reward 0 during dialogue
-        #         reward = 0.0
-        #         terminated = ram_vec[22] > 0
-        #         self.prev_ram_vec = ram_vec
-        #         obs = {"image": self._get_image(), "ram": ram_vec}
-        #         return obs, float(reward), bool(terminated), False, {"ram": ram_vec}
+        if self.prev_ram_vec is not None:
+            is_text_open = self.prev_ram_vec[32] > 0
+            if is_text_open:
+                # Override action to be "A" to skip text
+                self.pyboy.send_input(WindowEvent.PRESS_BUTTON_B)
+                for _ in range(5): self.pyboy.tick()
+                self.pyboy.send_input(WindowEvent.RELEASE_BUTTON_B)
+                for _ in range(15): self.pyboy.tick()
+                # Extract state and return immediately
+                ram_vec = self.ram.extract()
+                # Reward 0 during dialogue
+                reward = 0.0
+                terminated = ram_vec[22] > 0
+                self.prev_ram_vec = ram_vec
+                obs = {"image": self._get_image(), "ram": ram_vec}
+                return obs, float(reward), bool(terminated), False, {"ram": ram_vec}
         # -----------------------------------
 
         macro = Macro(action)
@@ -173,28 +173,8 @@ class ZeldaEnv(gym.Env):
         reward = self.curriculum.modify_reward(reward)
         self.curriculum.update(ram_vec)
 
-        # --- STUCK DETECTION: PRESS A IF NO MOVEMENT FOR X STEPS ---
-        # Check if position (X, Y) and Room ID are identical to previous
-        # Indices: 0=link_y, 1=link_x, 2=room_id
-        if (self.prev_ram_vec is not None and
-                ram_vec[0] == self.prev_ram_vec[0] and
-                ram_vec[1] == self.prev_ram_vec[1] and
-                ram_vec[2] == self.prev_ram_vec[2]):
-            self.stuck_counter += 1
-        else:
-            self.stuck_counter = 0  # Reset if we moved
-
-        if self.stuck_counter >= 5:  # Threshold: 5 steps (~10-20 frames) of no movement
-            # Force press A to get unstuck (e.g., advance dialogue)
-            self.pyboy.send_input(WindowEvent.PRESS_BUTTON_A)
-            for _ in range(5): self.pyboy.tick()  # Hold A for 5 frames
-            self.pyboy.send_input(WindowEvent.RELEASE_BUTTON_A)
-            for _ in range(15): self.pyboy.tick()  # Wait 15 frames
-            self.stuck_counter = 0  # Reset counter after forcing A
-        # ----------------------------------------------------------
-
         # check if we have the full moon cello yet
-        has_boss_instrument = ram_vec[22] > 0
+        has_boss_instrument = ram_vec[27] > 0
 
         terminated = has_boss_instrument  # the episode ends when we get the boss instrument
         self.prev_ram_vec = ram_vec

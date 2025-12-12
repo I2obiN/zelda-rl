@@ -8,15 +8,15 @@ def compute_reward(prev_vec, curr_vec):
 
     LINK_Y = 0
     LINK_X = 1
-    ROOM_ID = 2
-    MAX_HEARTS = 3
-    CUR_HEARTS = 4
+    ROOM_ID = 3
+    MAX_HEARTS = 7
+    CUR_HEARTS = 6
 
-    SWORD_LEVEL = 8
-    RUPEES = 9
-    SMALL_KEYS = 18
-    HAS_NIGHTMARE_KEY = 17
-    INSTRUMENTS = 22
+    SWORD_LEVEL = 11
+    RUPEES = 12
+    SMALL_KEYS = 23
+    HAS_NIGHTMARE_KEY = 22
+    INSTRUMENTS = 27
 
     try:
         # Room change reward
@@ -42,9 +42,14 @@ def compute_reward(prev_vec, curr_vec):
         # Idle penalty
         # If position (X, Y) and Room ID are identical, slight penalty
         if (curr_vec[LINK_X] == prev_vec[LINK_X] and
-            curr_vec[LINK_Y] == prev_vec[LINK_Y] and
-            curr_vec[ROOM_ID] == prev_vec[ROOM_ID]):
-            reward -= 0.005 # Small penalty to encourage movement
+            curr_vec[LINK_Y] == prev_vec[LINK_Y]):
+            reward -= 0.5 # Small penalty to encourage movement
+
+        # Move reward
+        # slight reward for exploration
+        if (curr_vec[LINK_X] != prev_vec[LINK_X] and
+            curr_vec[LINK_Y] != prev_vec[LINK_Y]):
+            reward += 0.5 # Small penalty to encourage movement
 
     except Exception:
         # In the case of malformed vectors, no reward
