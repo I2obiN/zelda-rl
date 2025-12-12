@@ -1,8 +1,11 @@
-def compute_reward(prev_vec, curr_vec):
-    """
-    prev_vec and curr_vec are numpy arrays produced by ZeldaRAM.extract()
-    Their ordering follows ram_extract.py: [player_x, player_y, map_id, health, has_sword, small_keys, room_x, room_y]
-    """
+from typing import Dict, Set, Tuple
+
+def compute_reward(
+        prev_vec,
+        curr_vec,
+        visited_positions: Dict[int, Set[Tuple[int, int]]],
+        room_visited_limit):
+
     reward = 0.0
 
 
@@ -33,18 +36,41 @@ def compute_reward(prev_vec, curr_vec):
 
         # Obtaining sword
         if curr_vec[SWORD_LEVEL] > prev_vec[SWORD_LEVEL]:
-            reward += 30.0
+            reward += 50.0
             print("sword obtained")
 
         # Getting small keys
         if curr_vec[SMALL_KEYS] > prev_vec[SMALL_KEYS]:
             reward += 10.0
 
-        # Move reward
-        # slight reward for exploration
-        if (curr_vec[LINK_X] != prev_vec[LINK_X] or
-            curr_vec[LINK_Y] != prev_vec[LINK_Y]):
-            reward += 1
+        # Coordinate-based exploration reward with per-room reset
+        room_id = int(curr_vec[ROOM_ID])
+        x = int(curr_vec[LINK_X])
+        y = int(curr_vec[LINK_Y])
+
+        prev_x = int(prev_vec[LINK_X])
+        prev_y = int(prev_vec[LINK_Y])
+
+        # ensure entry for this room
+        if room_id not in visited_positions:
+            visited_positions[room_id] = set()
+
+        moved = (x != prev_x) or (y != prev_y)
+        pos = (x, y)
+
+        if moved and pos not in visited_positions[room_id]:
+            reward += 1.0
+            visited_positions[room_id].add(pos)
+
+            # reset when room is relatively explored
+            if len(visited_positions[room_id]) >= room_visited_limit:
+                visited_positions[room_id].clear()
+
+        # # Move reward
+        # # slight reward for exploration
+        # if (curr_vec[LINK_X] != prev_vec[LINK_X] or
+        #     curr_vec[LINK_Y] != prev_vec[LINK_Y]):
+        #     reward += 1
 
     except Exception:
         # In the case of malformed vectors, no reward

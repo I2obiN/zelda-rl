@@ -17,6 +17,7 @@ class ZeldaEnv(gym.Env):
         super().__init__()
         self.render_mode = render_mode
         self.enable_debug_overlay = enable_debug_overlay
+        self.visited_positions = {}
 
         self.rom_path = os.path.join(os.path.dirname(__file__), "..", "roms", "zelda.gb")
         self.rom_path = os.path.abspath(self.rom_path)
@@ -48,6 +49,7 @@ class ZeldaEnv(gym.Env):
         self.pyboy = PyBoy(self.rom_path, window=window_type)
         self.ram = ZeldaRAM(self.pyboy)
         self.pyboy.set_emulation_speed(0)  # Unlimited speed
+        self.visited_positions.clear()
 
         # --- SKIP TITLE SCREEN AUTOMATION ---
         # Press Start a few times to get past title screen and file select
@@ -206,7 +208,7 @@ class ZeldaEnv(gym.Env):
             self.pyboy.tick()
 
         ram_vec = self.ram.extract()
-        reward = compute_reward(self.prev_ram_vec, ram_vec)
+        reward = compute_reward(self.prev_ram_vec, ram_vec, self.visited_positions, room_visited_limit=300)
         reward = self.curriculum.modify_reward(reward)
         self.curriculum.update(ram_vec)
 

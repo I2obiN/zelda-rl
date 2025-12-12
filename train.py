@@ -111,19 +111,30 @@ if __name__ == '__main__':
 
     callbacks = CallbackList([checkpoint_callback,ram_callback])
 
-    model = PPO(
-        "MultiInputPolicy",
-        vec_env,
-        learning_rate=cfg.get("learning_rate", 3e-4),
-        n_steps=cfg.get("n_steps", 2048),
-        batch_size=cfg.get("batch_size", 128),
-        gamma=cfg.get("gamma", 0.999),
-        tensorboard_log=tensorboard_log,
-        verbose=1,
-    )
+    # --- find latest checkpoint ---
+    pattern = os.path.join(checkpoint_dir, f"{model_name_prefix}.zip")
+    cpkts = glob.glob(pattern)
+    latest_checkpoint = max(cpkts, key=os.path.getctime) if cpkts else None
+
+    if latest_checkpoint is not None:
+        print(f"Loading latest checkpoint from {latest_checkpoint}")
+        model = PPO.load(latest_checkpoint, env=vec_env)
+        reset_flag = False
+    else:
+        model = PPO(
+            "MultiInputPolicy",
+            vec_env,
+            learning_rate=cfg.get("learning_rate", 3e-4),
+            n_steps=cfg.get("n_steps", 2048),
+            batch_size=cfg.get("batch_size", 128),
+            gamma=cfg.get("gamma", 0.999),
+            tensorboard_log=tensorboard_log,
+            verbose=1,
+        )
+        reset_flag = True
 
     try:
-        model.learn(total_timesteps=total_timesteps, callback=callbacks)
+        model.learn(total_timesteps=total_timesteps, callback=callbacks, reset_num_timesteps=reset_flag)
     except KeyboardInterrupt:
         print("Training interrupted by user. Saving model...")
         model.save(os.path.join(checkpoint_dir, f"{model_name_prefix}"))
