@@ -13,6 +13,8 @@ A few general tips:
 
 **Important:** ROM files are not included. Place your legally obtained ROM file at `roms/zelda.gb`.
 
+![zelda.gif](assets/zelda.gif)
+
 ## What’s included
 - `env/zelda_env.py` — Gymnasium-compatible environment (image + RAM observations).
 - `env/ram_extract.py` — RAM extraction helpers.
@@ -23,8 +25,6 @@ A few general tips:
 - `evaluate.py` — Run a trained agent for visual inspection.
 - `config.yaml` — Example hyperparameters.
 - `requirements.txt` — Python dependencies.
-
-![zelda.gif](assets/zelda.gif)
 
 ## Quick start
 1. Create a virtualenv and install dependencies:
