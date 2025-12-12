@@ -66,7 +66,7 @@ class TBAndRAMLoggingCallback(BaseCallback):
                     self.logger.record("ram/player_y", float(ram[1]))
                     self.logger.record("ram/indoor_outdoor", float(ram[2]))
                     self.logger.record("ram/dungeon_id", float(ram[13]))
-                    self.logger.record("ram/unknown", float(ram[5]))
+                    self.logger.record("ram/room", float(ram[5]))
 
                     # --- Health & Status ---
                     self.logger.record("ram/health_max", float(ram[7]))
@@ -95,14 +95,6 @@ class TBAndRAMLoggingCallback(BaseCallback):
             self.logger.record("train/mean_step_reward", mean_reward)
 
         return True
-
-    def find_latest_checkpoint(path, prefix):
-        pattern = os.path.join(path, f"{prefix}_*.zip")
-        files = glob.glob(pattern)
-        if not files:
-            return None
-        latest = max(files, key=os.path.getmtime)
-        return latest
 
 # -----------------------------
 # TRAINING

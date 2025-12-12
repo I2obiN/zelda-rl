@@ -26,7 +26,7 @@ class ZeldaRAM:
             state['current_map'] = float(mem[0xFFF6]) # 3
             state['current_dungeon'] = float(mem[0xFFF7]) # 4
 
-            state['unknown'] = float(mem[0xFFF8]) # 5
+            state['room'] = float(mem[0xFFF8]) # 5
 
             # --- Health & Status ---
             state['cur_hearts'] = float(mem[0xDB5A])  # 6

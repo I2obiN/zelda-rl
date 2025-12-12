@@ -233,8 +233,6 @@ class ZeldaEnv(gym.Env):
         # check if we have the full moon cello yet
         has_boss_instrument = ram_vec[27] > 0
 
-        print(ram_vec[5])
-
         terminated = has_boss_instrument  # the episode ends when we get the boss instrument
         self.prev_ram_vec = ram_vec
         obs = {"image": self._get_image(), "ram": ram_vec}

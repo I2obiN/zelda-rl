@@ -8,7 +8,7 @@ def compute_reward(prev_vec, curr_vec):
 
     LINK_Y = 0
     LINK_X = 1
-    ROOM_ID = 3
+    ROOM_ID = 5
     MAX_HEARTS = 7
     CUR_HEARTS = 6
 
@@ -21,7 +21,7 @@ def compute_reward(prev_vec, curr_vec):
     try:
         # Room change reward
         if curr_vec[ROOM_ID] != prev_vec[ROOM_ID]:
-            reward += 1.0
+            reward += 5.0
 
         # Health penalty
         if curr_vec[CUR_HEARTS] < prev_vec[CUR_HEARTS]:
