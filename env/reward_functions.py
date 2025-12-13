@@ -16,13 +16,21 @@ def compute_reward(
     SWORD_LEVEL = 11
     SMALL_KEYS = 23
 
-    # penalty for revisiting same tile in same room
-    REVISIT_PENALTY = -5.0
+    REVISIT_PENALTY = -0.05      # small
+    NO_MOVE_PENALTY = -0.02      # small "anti-camping" penalty
+    NEW_TILE_REWARD = 0.5        # clearly better than penalties
+
+    DEATH_PENALTY = -200.0  # strong penalty for dying
 
     try:
         # Room change reward
         if curr_vec[ROOM_ID] != prev_vec[ROOM_ID]:
             reward += 5.0
+
+        # Detect death (hearts go from >0 to 0)
+        if prev_vec[CUR_HEARTS] > 0 and curr_vec[CUR_HEARTS] == 0:
+            print("you died")
+            reward += DEATH_PENALTY
 
         # Health penalty
         if curr_vec[CUR_HEARTS] < prev_vec[CUR_HEARTS]:
@@ -58,16 +66,16 @@ def compute_reward(
         moved = (x != prev_x) or (y != prev_y)
         pos = (x, y)
 
-        if moved and pos not in visited_positions[room_id]:
-            reward += 2.0
-            visited_positions[room_id].add(pos)
-
-            # reset when room is relatively explored
-            if len(visited_positions[room_id]) >= room_visited_limit:
-                visited_positions[room_id].clear()
+        if moved:
+            if pos not in visited_positions[room_id]:
+                reward += NEW_TILE_REWARD
+                visited_positions[room_id].add(pos)
+                if len(visited_positions[room_id]) >= room_visited_limit:
+                    visited_positions[room_id].clear()
+            else:
+                reward += REVISIT_PENALTY
         else:
-            # revisiting a known tile: small negative reward
-            reward += REVISIT_PENALTY
+            reward += NO_MOVE_PENALTY
 
     except Exception:
         # In the case of malformed vectors, no reward
