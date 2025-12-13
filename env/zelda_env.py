@@ -212,7 +212,7 @@ class ZeldaEnv(gym.Env):
             self.pyboy.tick()
 
         ram_vec = self.ram.extract()
-        reward = compute_reward(self.prev_ram_vec, ram_vec, self.visited_positions, room_visited_limit=300)
+        reward = compute_reward(self.prev_ram_vec, ram_vec, self.visited_positions, room_visited_limit=2000)
         reward = self.curriculum.modify_reward(reward)
         self.curriculum.update(ram_vec)
 
@@ -226,7 +226,7 @@ class ZeldaEnv(gym.Env):
 
         # terminate either on the boss instrument or on step limit
         terminated = bool(has_boss_instrument)
-        truncated = bool(self.episode_steps >= 30000)
+        truncated = bool(self.episode_steps >= 500000)
 
         self.prev_ram_vec = ram_vec
         obs = {"image": self._get_image(), "ram": ram_vec}

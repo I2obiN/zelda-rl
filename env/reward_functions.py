@@ -17,7 +17,7 @@ def compute_reward(
     SMALL_KEYS = 23
 
     # penalty for revisiting same tile in same room
-    REVISIT_PENALTY = -1.0
+    REVISIT_PENALTY = -5.0
 
     try:
         # Room change reward
@@ -26,7 +26,7 @@ def compute_reward(
 
         # Health penalty
         if curr_vec[CUR_HEARTS] < prev_vec[CUR_HEARTS]:
-            reward -= 0.5
+            reward -= 10
 
         # Health gain (Finding hearts is good)
         if curr_vec[CUR_HEARTS] > prev_vec[CUR_HEARTS]:
@@ -34,7 +34,7 @@ def compute_reward(
 
         # Obtaining sword
         if curr_vec[SWORD_LEVEL] > prev_vec[SWORD_LEVEL]:
-            reward += 50.0
+            reward += 500.0
             print("sword obtained")
 
         # Getting small keys
@@ -57,7 +57,7 @@ def compute_reward(
         pos = (x, y)
 
         if moved and pos not in visited_positions[room_id]:
-            reward += 1.0
+            reward += 2.0
             visited_positions[room_id].add(pos)
 
             # reset when room is relatively explored
