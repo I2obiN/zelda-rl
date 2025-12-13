@@ -66,7 +66,7 @@ class TBAndRAMLoggingCallback(BaseCallback):
                     self.logger.record("ram/player_y", float(ram[1]))
                     self.logger.record("ram/indoor_outdoor", float(ram[2]))
                     self.logger.record("ram/dungeon_id", float(ram[13]))
-                    self.logger.record("ram/room", float(ram[5]))
+                    self.logger.record("ram/room", float(ram[3]))
 
                     # --- Health & Status ---
                     self.logger.record("ram/health_max", float(ram[7]))
@@ -90,8 +90,12 @@ class TBAndRAMLoggingCallback(BaseCallback):
                     print(f"Error logging RAM info: {e}")
 
         # Log mean reward across envs for this step
-        mean_reward = np.mean(rewards)
-        self.logger.record("train/mean_step_reward", mean_reward)
+        if rewards is not None:
+            if np.isscalar(rewards):
+                mean_reward = float(rewards)
+            else:
+                mean_reward = np.mean(rewards)
+            self.logger.record("train/reward(s)", mean_reward)
 
         return True
 

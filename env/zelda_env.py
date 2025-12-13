@@ -15,6 +15,7 @@ class ZeldaEnv(gym.Env):
 
     def __init__(self, render_mode=None, enable_debug_overlay=False):
         super().__init__()
+        self.episode_steps = 0
         self.render_mode = render_mode
         self.enable_debug_overlay = enable_debug_overlay
         self.visited_positions = {}
@@ -50,6 +51,7 @@ class ZeldaEnv(gym.Env):
         self.ram = ZeldaRAM(self.pyboy)
         self.pyboy.set_emulation_speed(0)  # Unlimited speed
         self.visited_positions.clear()
+        self.episode_steps = 0
 
         # --- SKIP TITLE SCREEN AUTOMATION ---
         # Press Start a few times to get past title screen and file select
@@ -179,6 +181,8 @@ class ZeldaEnv(gym.Env):
         else:
             action = int(action)
 
+        self.episode_steps += 1
+
         macro = Macro(action)
         frames = MACRO_FRAMES.get(macro, 2)
 
@@ -220,11 +224,13 @@ class ZeldaEnv(gym.Env):
         # check if we have the full moon cello yet
         has_boss_instrument = ram_vec[27] > 0
 
-        terminated = has_boss_instrument  # the episode ends when we get the boss instrument
+        # terminate either on the boss instrument or on step limit
+        terminated = bool(has_boss_instrument)
+        truncated = bool(self.episode_steps >= 30000)
+
         self.prev_ram_vec = ram_vec
         obs = {"image": self._get_image(), "ram": ram_vec}
-        # include RAM in info to make it available to callbacks if you want
-        truncated = False
+
         return obs, float(reward), bool(terminated), truncated, {"ram": ram_vec}
 
     def render(self):

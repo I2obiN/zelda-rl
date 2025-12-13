@@ -11,15 +11,13 @@ def compute_reward(
 
     LINK_Y = 0
     LINK_X = 1
-    ROOM_ID = 5
-    MAX_HEARTS = 7
+    ROOM_ID = 3
     CUR_HEARTS = 6
-
     SWORD_LEVEL = 11
-    RUPEES = 12
     SMALL_KEYS = 23
-    HAS_NIGHTMARE_KEY = 22
-    INSTRUMENTS = 27
+
+    # penalty for revisiting same tile in same room
+    REVISIT_PENALTY = -1.0
 
     try:
         # Room change reward
@@ -65,8 +63,11 @@ def compute_reward(
             # reset when room is relatively explored
             if len(visited_positions[room_id]) >= room_visited_limit:
                 visited_positions[room_id].clear()
+        else:
+            # revisiting a known tile: small negative reward
+            reward += REVISIT_PENALTY
 
-        # # Move reward
+        # # Move reward legacy code
         # # slight reward for exploration
         # if (curr_vec[LINK_X] != prev_vec[LINK_X] or
         #     curr_vec[LINK_Y] != prev_vec[LINK_Y]):

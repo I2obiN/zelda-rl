@@ -18,7 +18,7 @@ class Curriculum:
         self.just_found_new_room = False
 
         try:
-            room_id = int(ram_vec[5])  # adjust the index if needed
+            room_id = int(ram_vec[3])  # adjust the index if needed
         except Exception:
             return
 
