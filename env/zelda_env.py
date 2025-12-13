@@ -259,3 +259,10 @@ class ZeldaEnv(gym.Env):
                 return obs, float(reward), bool(terminated), False, {"ram": ram_vec}
         # -----------------------------------
         return True
+
+    def step_frame(self):
+        self.pyboy.tick()
+
+        ram_vec = self.ram.extract()
+        self.prev_ram_vec = ram_vec
+        return ram_vec

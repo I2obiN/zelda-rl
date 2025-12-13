@@ -1,10 +1,6 @@
-import numpy as np
-import torchvision.transforms as transforms
-from PIL import Image
 from stable_baselines3 import PPO
 from stable_baselines3.common.vec_env import DummyVecEnv
 from torch.utils.tensorboard import SummaryWriter
-from pprint import pprint
 
 from env.zelda_env import ZeldaEnv
 

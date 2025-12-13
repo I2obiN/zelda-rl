@@ -11,6 +11,7 @@ class Macro(Enum):
     HOLD_DOWN = 7
     HOLD_LEFT = 8
     HOLD_RIGHT = 9
+    NOOP = 10
 
 MACRO_FRAMES = {
     Macro.UP:        2,
@@ -23,4 +24,5 @@ MACRO_FRAMES = {
     Macro.HOLD_DOWN: 6,
     Macro.HOLD_LEFT: 6,
     Macro.HOLD_RIGHT:6,
+    Macro.NOOP: 1,
 }
