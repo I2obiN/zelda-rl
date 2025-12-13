@@ -26,10 +26,12 @@ def compute_reward(
 
         # Health penalty
         if curr_vec[CUR_HEARTS] < prev_vec[CUR_HEARTS]:
+            print("big ouch, something hit you")
             reward -= 10
 
         # Health gain (Finding hearts is good)
         if curr_vec[CUR_HEARTS] > prev_vec[CUR_HEARTS]:
+            print("health up")
             reward += 0.5
 
         # Obtaining sword
@@ -66,12 +68,6 @@ def compute_reward(
         else:
             # revisiting a known tile: small negative reward
             reward += REVISIT_PENALTY
-
-        # # Move reward legacy code
-        # # slight reward for exploration
-        # if (curr_vec[LINK_X] != prev_vec[LINK_X] or
-        #     curr_vec[LINK_Y] != prev_vec[LINK_Y]):
-        #     reward += 1
 
     except Exception:
         # In the case of malformed vectors, no reward
