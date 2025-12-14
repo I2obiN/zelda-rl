@@ -24,12 +24,11 @@ class Curriculum:
 
         if room_id not in self.rooms_visited:
             self.rooms_visited.add(room_id)
-            print("new room found")
             self.just_found_new_room = True
 
     def modify_reward(self, r):
         # pure exploration shaping: extra reward when entering a new room
-        BONUS = 5  # tune this
+        BONUS = 0  # tune this
         if self.just_found_new_room:
             return r + BONUS
         return r

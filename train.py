@@ -134,7 +134,7 @@ if __name__ == '__main__':
             gamma=cfg.get("gamma", 0.999),
             tensorboard_log=tensorboard_log,
             verbose=1,
-            ent_coef=cfg.get("ent_coef", 0.02),  # encourage exploration
+            ent_coef=cfg.get("ent_coef", 0.015),  # encourage exploration
         )
         reset_flag = True
 

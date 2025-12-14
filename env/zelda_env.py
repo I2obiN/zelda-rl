@@ -19,6 +19,7 @@ class ZeldaEnv(gym.Env):
         self.render_mode = render_mode
         self.enable_debug_overlay = enable_debug_overlay
         self.visited_positions = {}
+        self.cumulative_reward = 0.0
 
         self.rom_path = os.path.join(os.path.dirname(__file__), "..", "roms", "zelda.gb")
         self.rom_path = os.path.abspath(self.rom_path)
@@ -52,6 +53,7 @@ class ZeldaEnv(gym.Env):
         self.pyboy.set_emulation_speed(0)  # Unlimited speed
         self.visited_positions.clear()
         self.episode_steps = 0
+        self.cumulative_reward = 0.0
 
         # --- SKIP TITLE SCREEN AUTOMATION ---
         # Press Start a few times to get past title screen and file select
@@ -212,8 +214,19 @@ class ZeldaEnv(gym.Env):
             self.pyboy.tick()
 
         ram_vec = self.ram.extract()
-        reward = compute_reward(self.prev_ram_vec, ram_vec, self.visited_positions, room_visited_limit=2000)
-        reward = self.curriculum.modify_reward(reward)
+
+        # --- death guard: if health is 0, hard-reset the env ---
+        if ram_vec[6] == 0:
+            # Perform an env reset to avoid getting stuck at title screen
+            obs, _ = self.reset()
+            self.prev_ram_vec = self.ram.extract()
+            # End the episode here; use terminated or truncated as you prefer
+            return obs, 0.0, True, False, {"ram": self.prev_ram_vec}
+        # -------------------------------------------------------
+
+        reward = compute_reward(self.prev_ram_vec, ram_vec, self.visited_positions, room_visited_limit=20000)
+        # reward = self.curriculum.modify_reward(reward) redundant for now but used for higher level objectives
+        self.cumulative_reward += reward
         self.curriculum.update(ram_vec)
 
         # try to skip any dialogue boxes
@@ -225,8 +238,12 @@ class ZeldaEnv(gym.Env):
         has_boss_instrument = ram_vec[27] > 0
 
         # terminate either on the boss instrument or on step limit
-        terminated = bool(has_boss_instrument)
-        truncated = bool(self.episode_steps >= 500000)
+        terminated = bool(has_boss_instrument) or bool(self.episode_steps >= 100000)
+        truncated = False
+
+        # Debugging for rewards
+        # if self.episode_steps % 20 == 0:
+        #     print(f"Step {self.episode_steps}: Reward= {reward:.2f} Cumulative Reward = {self.cumulative_reward:.2f}")
 
         self.prev_ram_vec = ram_vec
         obs = {"image": self._get_image(), "ram": ram_vec}
