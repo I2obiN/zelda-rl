@@ -86,6 +86,12 @@ This is the most important graph, representing the actual cumulative reward the 
 ### value_loss 
 This is the error of the value function's predictions. The goal is to minimize this loss, but it often increases initially as rewards increase, before potentially decreasing once rewards stabilize.
 
+# Internal Map
+
+Your internal map should look close to this after about 500k-1M steps of training:
+
+<img src="img.png" alt="zelda" width="290" height="444" />
+
 # 🗡️ Link's Awakening - RL Training Environment
 
 A Gymnasium-compatible environment for training reinforcement learning agents to play *The Legend of Zelda: Link's Awakening* using PyBoy, macro-actions, RAM features, reward shaping, and curriculum learning.
