@@ -102,7 +102,6 @@ def compute_reward(
         # ensure entry for this room
         if room_id not in visited_positions:
             visited_positions[room_id] = set()
-            print("new room for position tracking")
 
         moved = (x != prev_x) or (y != prev_y)
         pos = (x, y)
@@ -220,11 +219,8 @@ def _update_room_graph(prev_room_id: int, curr_room_id: int):
     graph.setdefault(prev_room_id, set()).add(curr_room_id)
     graph.setdefault(curr_room_id, set()).add(prev_room_id)
 
-    # if we discovered a new room or a new edge, print a summary
-    if prev_is_new_room or curr_is_new_room or edge_is_new:
-        print("[ROOM_GRAPH] updated:")
-        for room, neighbors in sorted(graph.items()):
-            print(f"  room {room} -> {sorted(neighbors)}")
+    # persist updates back into the underlying manager
+    ROOM_GRAPH_MANAGER._store(graph)
 
     return edge_is_new
 

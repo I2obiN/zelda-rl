@@ -10,7 +10,7 @@ from .reward_functions import compute_reward
 from .macros import Macro, MACRO_FRAMES
 from .curriculum import Curriculum
 
-from env.room_graph_manager import RoomGraphManager
+from env.room_graph_manager import ROOM_GRAPH_MANAGER
 
 class ZeldaEnv(gym.Env):
     metadata = {"render_modes": ["human", "rgb_array"]}

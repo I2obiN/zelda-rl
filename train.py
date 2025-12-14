@@ -2,6 +2,7 @@ import glob
 import numpy as np
 import os
 import yaml
+import multiprocessing as mp
 from stable_baselines3 import PPO
 from stable_baselines3.common.callbacks import CheckpointCallback, BaseCallback, CallbackList
 from stable_baselines3.common.vec_env import SubprocVecEnv, VecMonitor
@@ -27,8 +28,13 @@ os.makedirs(checkpoint_dir, exist_ok=True)
 os.makedirs(tensorboard_log, exist_ok=True)
 
 
-def make_env_fn(seed=0):
+def make_env_fn(seed=0, shared_graph=None):
     def _init():
+
+        if shared_graph is not None:
+            from env.room_graph_manager import ROOM_GRAPH_MANAGER
+            ROOM_GRAPH_MANAGER.set_external_graph(shared_graph)
+
         # build zelda gym env
         env = ZeldaEnv(render_mode="human")
         env.reset()
@@ -100,54 +106,70 @@ class TBAndRAMLoggingCallback(BaseCallback):
                 mean_reward = np.mean(rewards)
             self.logger.record("train/reward(s)", mean_reward)
 
+        # DEBUG: show size of shared room graph every N callback calls
+        if self.num_timesteps % 10000 == 0:
+            g = ROOM_GRAPH_MANAGER.graph
+            print(f"[DEBUG] shared ROOM_GRAPH has {len(g)} rooms")
+            print("[DEBUG] full ROOM_GRAPH dump:")
+            for room_id in sorted(g.keys()):
+                neighbors = sorted(g[room_id])
+                print(f"  room {room_id} -> {neighbors}")
+
         return True
 
 # -----------------------------
 # TRAINING
 # -----------------------------
 if __name__ == '__main__':
-    env_fns = [make_env_fn(i) for i in range(n_envs)]
-    vec_env = SubprocVecEnv(env_fns)
-    vec_env = VecMonitor(vec_env)
 
-    checkpoint_callback = CheckpointCallback(
-        save_freq=save_freq, save_path=checkpoint_dir, name_prefix=model_name_prefix
-    )
+    # shared graph backing for all subprocesses
+    with mp.Manager() as manager:
+        shared_graph = manager.dict()
 
-    ram_callback = TBAndRAMLoggingCallback()
+        # bind main-process manager to the same shared backing
+        ROOM_GRAPH_MANAGER.set_external_graph(shared_graph)
 
-    callbacks = CallbackList([checkpoint_callback,ram_callback])
+        env_fns = [make_env_fn(i, shared_graph=shared_graph) for i in range(n_envs)]
+        vec_env = SubprocVecEnv(env_fns)
+        vec_env = VecMonitor(vec_env)
 
-    # --- find latest checkpoint ---
-    pattern = os.path.join(checkpoint_dir, f"{model_name_prefix}.zip")
-    cpkts = glob.glob(pattern)
-    latest_checkpoint = max(cpkts, key=os.path.getctime) if cpkts else None
-
-    if latest_checkpoint is not None:
-        print(f"Loading latest checkpoint from {latest_checkpoint}")
-        model = PPO.load(latest_checkpoint, env=vec_env)
-        reset_flag = False
-    else:
-        model = PPO(
-            "MultiInputPolicy",
-            vec_env,
-            learning_rate=cfg.get("learning_rate", 1e-4),
-            n_steps=cfg.get("n_steps", 2048),
-            batch_size=cfg.get("batch_size", 256),
-            gamma=cfg.get("gamma", 0.999),
-            tensorboard_log=tensorboard_log,
-            verbose=1,
-            ent_coef=cfg.get("ent_coef", 0.015),  # encourage exploration
+        checkpoint_callback = CheckpointCallback(
+            save_freq=save_freq, save_path=checkpoint_dir, name_prefix=model_name_prefix
         )
-        reset_flag = True
 
-    try:
-        model.learn(total_timesteps=total_timesteps, callback=callbacks, reset_num_timesteps=reset_flag)
-    except KeyboardInterrupt:
-        print("Training interrupted by user. Saving model...")
-        model.save(os.path.join(checkpoint_dir, f"{model_name_prefix}"))
-        ROOM_GRAPH_MANAGER.save()
-    finally:
-        print("Room Graph saved...")
-        ROOM_GRAPH_MANAGER.save()
+        ram_callback = TBAndRAMLoggingCallback()
+        callbacks = CallbackList([checkpoint_callback,ram_callback])
+
+        # --- find latest checkpoint ---
+        pattern = os.path.join(checkpoint_dir, f"{model_name_prefix}.zip")
+        cpkts = glob.glob(pattern)
+        latest_checkpoint = max(cpkts, key=os.path.getctime) if cpkts else None
+
+        if latest_checkpoint is not None:
+            print(f"Loading latest checkpoint from {latest_checkpoint}")
+            model = PPO.load(latest_checkpoint, env=vec_env)
+            reset_flag = False
+        else:
+            model = PPO(
+                "MultiInputPolicy",
+                vec_env,
+                learning_rate=cfg.get("learning_rate", 1e-4),
+                n_steps=cfg.get("n_steps", 2048),
+                batch_size=cfg.get("batch_size", 256),
+                gamma=cfg.get("gamma", 0.999),
+                tensorboard_log=tensorboard_log,
+                verbose=1,
+                ent_coef=cfg.get("ent_coef", 0.015),  # encourage exploration
+            )
+            reset_flag = True
+
+        try:
+            model.learn(total_timesteps=total_timesteps, callback=callbacks, reset_num_timesteps=reset_flag)
+        except KeyboardInterrupt:
+            print("Training interrupted by user. Saving model...")
+            model.save(os.path.join(checkpoint_dir, f"{model_name_prefix}"))
+            ROOM_GRAPH_MANAGER.save()
+        finally:
+            print("Room Graph saved...")
+            ROOM_GRAPH_MANAGER.save()
 
