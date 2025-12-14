@@ -66,6 +66,26 @@ tensorboard --logdir logs/
 
 Open the printed URL (usually http://localhost:6006/) in your browser.
 
+## Metrics Explained
+
+### approx_kl (Approximate KL Divergence) 
+This estimates the distance between your old policy and your new policy after an update. PPO is designed to keep this divergence small to ensure stable training. High volatility suggests the updates might be too aggressive or unstable.
+
+### clip_fraction 
+This metric shows the fraction of data samples where the policy update was "clipped" (limited by the PPO algorithm's clip_range hyperparameter, typically 0.2). A consistently high clip fraction means the algorithm frequently needs to restrict large changes, which, like approx_kl, is a sign that your policy is trying to update too much in one step, suggesting potential instability or an overly high learning rate.
+
+### entropy_loss 
+Entropy measures the randomness or uncertainty of your policy's actions. A higher negative value (as yours becomes more negative) indicates the policy is becoming more confident and less exploratory. While a general downward trend is normal during learning, you want to maintain some level of exploration to avoid getting stuck in a local optimum.
+
+### explained_variance
+This measures how well your value function (the critic) predicts the future rewards. A value close to 1.0 is ideal and means the critic is doing a good job of estimating the environment's dynamics and potential future returns.
+
+### reward(s) 
+This is the most important graph, representing the actual cumulative reward the agent receives over time. An increasing trend, indicates that the agent is successfully learning to perform the task better. The volatility is common and often indicative of an unstable learning process that could be smoothed out with better hyperparameters.
+
+### value_loss 
+This is the error of the value function's predictions. The goal is to minimize this loss, but it often increases initially as rewards increase, before potentially decreasing once rewards stabilize.
+
 # 🗡️ Link's Awakening - RL Training Environment
 
 A Gymnasium-compatible environment for training reinforcement learning agents to play *The Legend of Zelda: Link's Awakening* using PyBoy, macro-actions, RAM features, reward shaping, and curriculum learning.

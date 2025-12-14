@@ -53,7 +53,7 @@ def compute_reward(
 
         # Room change and exploration reward
         if curr_vec[ROOM_ID] != prev_vec[ROOM_ID]:
-            reward += 10
+            reward += 3
             edge_is_new = _update_room_graph(prev_room_id, curr_room_id)
             if edge_is_new:
                 reward += EDGE_DISCOVERY_REWARD

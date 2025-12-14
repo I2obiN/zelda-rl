@@ -1,9 +1,12 @@
-from stable_baselines3 import PPO
-from stable_baselines3.common.vec_env import SubprocVecEnv, VecMonitor
-from stable_baselines3.common.callbacks import CheckpointCallback, BaseCallback, CallbackList
-import yaml, os, glob
+import glob
 import numpy as np
+import os
+import yaml
+from stable_baselines3 import PPO
+from stable_baselines3.common.callbacks import CheckpointCallback, BaseCallback, CallbackList
+from stable_baselines3.common.vec_env import SubprocVecEnv, VecMonitor
 
+from env.room_graph_manager import ROOM_GRAPH_MANAGER
 from env.zelda_env import ZeldaEnv
 
 # -----------------------------
@@ -128,9 +131,9 @@ if __name__ == '__main__':
         model = PPO(
             "MultiInputPolicy",
             vec_env,
-            learning_rate=cfg.get("learning_rate", 3e-4),
+            learning_rate=cfg.get("learning_rate", 1e-4),
             n_steps=cfg.get("n_steps", 2048),
-            batch_size=cfg.get("batch_size", 128),
+            batch_size=cfg.get("batch_size", 256),
             gamma=cfg.get("gamma", 0.999),
             tensorboard_log=tensorboard_log,
             verbose=1,
@@ -143,3 +146,8 @@ if __name__ == '__main__':
     except KeyboardInterrupt:
         print("Training interrupted by user. Saving model...")
         model.save(os.path.join(checkpoint_dir, f"{model_name_prefix}"))
+        ROOM_GRAPH_MANAGER.save()
+    finally:
+        print("Room Graph saved...")
+        ROOM_GRAPH_MANAGER.save()
+
