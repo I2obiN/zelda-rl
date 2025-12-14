@@ -1,4 +1,4 @@
-# Zelda RL (Pixel + RAM extraction) — Ready-to-run repository
+# Zelda RL (Pixel + RAM extraction)
 
 This repository contains a complete framework to train an RL agent using **Stable-Baselines3** and **PyBoy**
 to play _The Legend of Zelda: Link’s Awakening_ (Game Boy). This is largely for fun to get to grips with low-level reinforcement learning implementation for an agent or model.
