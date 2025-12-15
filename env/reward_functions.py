@@ -15,6 +15,8 @@ MAX_HISTORY_LEN: int = 30
 
 # streak of consecutive new coordinates (across rooms)
 CONSEC_NEW_TILE_STREAK: int = 0
+NEW_TILE_MULTIPLIER: float = 1.0
+NEW_TILE_REWARD: float = 7.0
 
 GOAL_ROOM_ID = 242  # sword room id
 
@@ -24,7 +26,7 @@ def compute_reward(
         visited_positions: Dict[int, Set[Tuple[int, int]]],
         room_visited_limit):
 
-    global CONSEC_NEW_TILE_STREAK, POSITION_HISTORY
+    global NEW_TILE_REWARD, CONSEC_NEW_TILE_STREAK, POSITION_HISTORY
 
     reward = 0.0
 
@@ -37,8 +39,7 @@ def compute_reward(
 
     REVISIT_PENALTY = -5      # small
     NO_MOVE_PENALTY = -5      # small "anti-camping" penalty
-    NEW_TILE_REWARD = 7        # clearly better than penalties
-    EDGE_DISCOVERY_REWARD = 50.0  # moderate reward for discovering new room connections
+    EDGE_DISCOVERY_REWARD = 80.0  # moderate reward for discovering new room connections
     ROOM_REVISIT_PENALTY = -20     # moderate penalty for revisiting rooms
 
     DEATH_PENALTY = -20.0  # strong penalty for dying
@@ -53,7 +54,7 @@ def compute_reward(
 
         # Room change and exploration reward
         if curr_vec[ROOM_ID] != prev_vec[ROOM_ID]:
-            reward += 3
+            reward += 1
             edge_is_new = _update_room_graph(prev_room_id, curr_room_id)
             if edge_is_new:
                 reward += EDGE_DISCOVERY_REWARD
@@ -109,18 +110,25 @@ def compute_reward(
         if moved:
             if pos not in visited_positions[room_id]:
                 CONSEC_NEW_TILE_STREAK += 1
+                NEW_TILE_REWARD += 1
                 if CONSEC_NEW_TILE_STREAK >= 10:
                     reward += STREAK_BONUS
                     CONSEC_NEW_TILE_STREAK = 0  # reset after bonus
-                reward += NEW_TILE_REWARD
+                    NEW_TILE_REWARD = 7.0
+                reward += NEW_TILE_REWARD * NEW_TILE_MULTIPLIER
+                if NEW_TILE_REWARD > 100:
+                    NEW_TILE_REWARD = 7.0
                 visited_positions[room_id].add(pos)
                 if len(visited_positions[room_id]) >= room_visited_limit:
                     visited_positions[room_id].clear()
             else:
                 CONSEC_NEW_TILE_STREAK = 0
                 reward += -5
+                NEW_TILE_REWARD = 7.0
         else:
             reward += NO_MOVE_PENALTY
+            CONSEC_NEW_TILE_STREAK = 0
+            NEW_TILE_REWARD = 7.0
 
         # --- anti-cornering / anti-loop shaping (room_id, x, y history) ---
         room_id = curr_room_id

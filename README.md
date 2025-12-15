@@ -57,12 +57,13 @@ A few general tips:
 
 ## How to run TensorBoard (quick steps)
 
-Start training: python train.py (logs go into ./logs/)
+ Start training: python train.py (logs go into ./logs/)
 
 In another terminal run:
 
+```
 tensorboard --logdir logs/
-
+```
 
 Open the printed URL (usually http://localhost:6006/) in your browser.
 

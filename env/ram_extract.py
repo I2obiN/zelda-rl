@@ -73,6 +73,29 @@ class ZeldaRAM:
             # Added: Dialogue Text ID (non-zero during dialogue)
             state['dialogue_id'] = float(mem[0xC19F]) # 32
 
+            # state['enemy_1'] = float(mem[0xC3A0]) # 33
+            # state['enemy_2'] = float(mem[0xC3A1]) # 34
+            # state['enemy_3'] = float(mem[0xC3A2]) # 35
+            # state['enemy_4'] = float(mem[0xC3A3]) # 36
+            # state['enemy_5'] = float(mem[0xC3A4]) # 37
+            # state['enemy_6'] = float(mem[0xC3A5]) # 38
+            # state['enemy_7'] = float(mem[0xC3A6]) # 39
+            # state['enemy_8'] = float(mem[0xC3A7]) # 40
+            # state['enemy_9'] = float(mem[0xC3A8]) # 41
+            # state['enemy_10'] = float(mem[0xC3A89]) # 42
+            # state['enemy_11'] = float(mem[0xC3AA]) # 43
+            # state['enemy_12'] = float(mem[0xC3AB]) # 44
+            # state['enemy_13'] = float(mem[0xC3AC]) # 45
+            # state['enemy_14'] = float(mem[0xC3AD]) # 46
+            # state['enemy_15'] = float(mem[0xC3AE]) # 47
+            # state['enemy_16'] = float(mem[0xC3AF]) # 48
+
+            # enemy values
+            # 47 = chicken
+            # 9 = octopus
+            # 197 = spikey block
+
+
         except Exception:
             # Fallback: zero-vector of the correct length (31 now)
             return np.zeros(35, dtype=np.float32)

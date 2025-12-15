@@ -2,6 +2,7 @@ import glob
 import numpy as np
 import os
 import yaml
+import time
 import multiprocessing as mp
 from stable_baselines3 import PPO
 from stable_baselines3.common.callbacks import CheckpointCallback, BaseCallback, CallbackList
@@ -39,6 +40,7 @@ def make_env_fn(seed=0, shared_graph=None):
         env = ZeldaEnv(render_mode="human")
         env.reset()
         return env
+
     return _init
 
 # Callback for Logging RAM Stats and Rewards to TB
@@ -46,6 +48,7 @@ class TBAndRAMLoggingCallback(BaseCallback):
 
     def __init__(self, verbose=0):
         super().__init__(verbose)
+        self.last_print_time = 0.0  # seconds
 
     def _on_step(self) -> bool:
 
@@ -106,8 +109,10 @@ class TBAndRAMLoggingCallback(BaseCallback):
                 mean_reward = np.mean(rewards)
             self.logger.record("train/reward(s)", mean_reward)
 
-        # DEBUG: show size of shared room graph every N callback calls
-        if self.num_timesteps % 10000 == 0:
+        # Time-based DEBUG: show size of shared room graph every ~60 second
+        now = time.time()
+        if now - self.last_print_time >= 60.0:
+            self.last_print_time = now
             g = ROOM_GRAPH_MANAGER.graph
             print(f"[DEBUG] shared ROOM_GRAPH has {len(g)} rooms")
             print("[DEBUG] full ROOM_GRAPH dump:")
