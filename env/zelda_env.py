@@ -226,7 +226,7 @@ class ZeldaEnv(gym.Env):
             return obs, 0.0, True, False, {"ram": self.prev_ram_vec}
         # -------------------------------------------------------
 
-        reward = compute_reward(self.prev_ram_vec, ram_vec, self.visited_positions, room_visited_limit=20000)
+        reward = compute_reward(self.prev_ram_vec, ram_vec, self.visited_positions, room_visited_limit=200000)
         # reward = self.curriculum.modify_reward(reward) redundant for now but used for higher level objectives
         self.cumulative_reward += reward
         self.curriculum.update(ram_vec)

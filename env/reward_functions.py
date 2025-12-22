@@ -37,12 +37,11 @@ def compute_reward(
     SWORD_LEVEL = 11
     SMALL_KEYS = 23
 
-    REVISIT_PENALTY = -5      # small
     NO_MOVE_PENALTY = -5      # small "anti-camping" penalty
     EDGE_DISCOVERY_REWARD = 80.0  # moderate reward for discovering new room connections
-    ROOM_REVISIT_PENALTY = -20     # moderate penalty for revisiting rooms
+    ROOM_REVISIT_PENALTY = -5     # moderate penalty for revisiting rooms
 
-    DEATH_PENALTY = -20.0  # strong penalty for dying
+    DEATH_PENALTY = -1
 
     # extra shaping for consecutive new tiles
     STREAK_BONUS = 70.0
@@ -54,7 +53,6 @@ def compute_reward(
 
         # Room change and exploration reward
         if curr_vec[ROOM_ID] != prev_vec[ROOM_ID]:
-            reward += 1
             edge_is_new = _update_room_graph(prev_room_id, curr_room_id)
             if edge_is_new:
                 reward += EDGE_DISCOVERY_REWARD
@@ -75,7 +73,7 @@ def compute_reward(
         # Health penalty
         if curr_vec[CUR_HEARTS] < prev_vec[CUR_HEARTS]:
             print("big ouch, something hit you")
-            reward -= 10
+            reward -= 0.25
 
         # Health gain (Finding hearts is good)
         if curr_vec[CUR_HEARTS] > prev_vec[CUR_HEARTS]:
@@ -123,7 +121,7 @@ def compute_reward(
                     visited_positions[room_id].clear()
             else:
                 CONSEC_NEW_TILE_STREAK = 0
-                reward += -5
+                reward += -10
                 NEW_TILE_REWARD = 7.0
         else:
             reward += NO_MOVE_PENALTY
@@ -215,7 +213,6 @@ def _update_room_graph(prev_room_id: int, curr_room_id: int):
     graph = ROOM_GRAPH_MANAGER.graph
     # detect if rooms are new before update
     prev_is_new_room = prev_room_id not in graph
-    curr_is_new_room = curr_room_id not in graph
 
     # detect if the edge is new before update
     edge_is_new = (
